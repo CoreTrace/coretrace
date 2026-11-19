@@ -1,4 +1,30 @@
-# ctrace
+<div align="center">
+
+# CoreTrace
+
+**Static and dynamic analysis. Unified diagnostics.**
+
+Analyze C/C++ with `ctrace`, add optional Python analysis, and bring findings<br>
+to your terminal, SARIF reports or HTTP workflows.
+
+[**Website**](https://coretrace.fr) · [**Web app**](https://app.coretrace.fr/) · [**Releases**](https://github.com/CoreTrace/coretrace/releases) · [**Configuration**](docs/configuration.md) · [**Contributing**](CONTRIBUTING.md)
+
+[![CI](https://github.com/CoreTrace/coretrace/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CoreTrace/coretrace/actions/workflows/build.yml)
+[![Formatting](https://github.com/CoreTrace/coretrace/actions/workflows/clang-format.yml/badge.svg?branch=main)](https://github.com/CoreTrace/coretrace/actions/workflows/clang-format.yml)
+[![License checks](https://github.com/CoreTrace/coretrace/actions/workflows/license-compliance.yml/badge.svg?branch=main)](https://github.com/CoreTrace/coretrace/actions/workflows/license-compliance.yml)
+
+[![Release](https://img.shields.io/github/v/release/CoreTrace/coretrace)](https://github.com/CoreTrace/coretrace/releases)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/CoreTrace/coretrace?style=flat&logo=github)](https://github.com/CoreTrace/coretrace/stargazers)
+[![Community: issues](https://img.shields.io/badge/community-issues-blue?logo=github)](https://github.com/CoreTrace/coretrace/issues)
+
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue?logo=cplusplus&logoColor=white)](#build)
+[![LLVM 20](https://img.shields.io/badge/LLVM-20-8F0000?logo=llvm&logoColor=white)](#build)
+[![Clang 20](https://img.shields.io/badge/Clang-20-00599C?logo=llvm&logoColor=white)](#build)
+
+</div>
+
+---
 
 `ctrace` finds bugs in C and C++ code before it runs: stack buffer overflows, data races,
 deadlocks, uninitialized reads, memory errors at run time. It runs several analyzers on your
