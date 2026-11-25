@@ -28,6 +28,8 @@ to your terminal, SARIF reports or HTTP workflows.
 
 ---
 
+## Overview
+
 `ctrace` finds bugs in C and C++ code before it runs: stack buffer overflows, data races,
 deadlocks, uninitialized reads, memory errors at run time. It runs several analyzers on your
 sources, merges what they find into one report (text, JSON or SARIF), and returns an exit code
@@ -35,6 +37,12 @@ that can fail a CI pipeline. It also checks Python projects.
 
 It is for C and C++ developers and the CI pipelines of their projects. Part of
 [CoreTrace](https://github.com/CoreTrace); see the [roadmap](ROADMAP.md) for where it is going.
+
+| Capability | What you get |
+| :--- | :--- |
+| **Code analysis** | Static and dynamic analysis for C/C++, plus an optional Python analyzer. |
+| **Unified findings** | Consistent diagnostics across tools, with SARIF 2.1.0 export. |
+| **Workflow integration** | A command-line interface, configurable CI failure thresholds and an HTTP API. |
 
 ### Quick start
 
