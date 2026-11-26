@@ -44,7 +44,7 @@ It is for C and C++ developers and the CI pipelines of their projects. Part of
 | **Unified findings** | Consistent diagnostics across tools, with SARIF 2.1.0 export. |
 | **Workflow integration** | A command-line interface, configurable CI failure thresholds and an HTTP API. |
 
-### Quick start
+## Quick start
 
 On Linux (x86-64 or arm64, glibc 2.34 or newer), the release archive needs neither a compiler
 nor LLVM; only the C library headers (`libc6-dev` on Debian and Ubuntu, `glibc-devel` on RHEL).
@@ -85,16 +85,16 @@ at line 5, column 19
 
 The exit code is 2: a finding at or above `--fail-on`. Add `--sarif-format --report-file
 ctrace.sarif` for a report that GitHub Code Scanning reads. On macOS (Apple silicon, macOS 14 or
-newer), take the disk image of the release instead ([RELEASES](#releases)). To change the code,
+newer), take the disk image of the release instead ([Releases](#releases)). To change the code,
 [build from source](#build).
 
-### Contribute
+## Contribute
 
 Start with an issue labelled
 [`good first issue`](https://github.com/CoreTrace/coretrace/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22),
 and read [CONTRIBUTING.md](CONTRIBUTING.md): a maintainer answers within three business days.
 
-### Repository documents
+## Repository documents
 
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
@@ -105,7 +105,7 @@ and read [CONTRIBUTING.md](CONTRIBUTING.md): a maintainer answers within three b
 - [GOVERNANCE.md](GOVERNANCE.md)
 - [ROADMAP.md](ROADMAP.md)
 
-### BUILD
+## Build
 
 Builds from source need Git, CMake 3.28 or newer, Ninja, a C++20 compiler whose standard library
 provides `<format>` (GCC 13 or newer, or Clang with libstdc++ 13 or libc++), and the LLVM 20 and
@@ -253,7 +253,7 @@ environment (`g++` on Debian and Ubuntu, `gcc-c++` on RHEL). The program runs wi
 privileges, in a separate process but not in a sandbox, so the HTTP server refuses dynamic
 analysis unless it is started with `--serve-allow-dynamic`.
 
-### RELEASES
+## Releases
 
 Each release attaches the Linux archives and the macOS disk image with their `.sha256`, and a
 build provenance attestation for each: a signed statement that this repository's release
@@ -276,7 +276,7 @@ xattr -d com.apple.quarantine coretrace-<version>-macos-arm64.dmg
 Every dependency the build fetches is pinned to a version tag or a commit, and every download
 to its SHA-256 (`scripts/release/check-pinned-dependencies.sh`, run by `ctest`).
 
-### TESTS
+## Tests
 
 ```bash
 ctest --test-dir build                  # every test
@@ -291,7 +291,7 @@ writes a report for the unit tests, the integration tests and both, with an HTML
 build links Clang's profile runtime (`libclang-rt-20-dev` from apt.llvm.org), and `LLVM_PROFDATA`
 and `LLVM_COV` name the tools of your Clang (`/usr/lib/llvm-20/bin/llvm-profdata`, `llvm-cov`).
 
-### CODE STYLE (clang-format)
+## Code style (clang-format)
 
 - Version cible : `clang-format` 17 (utilisée dans la CI).
 - Formater localement : `./scripts/format.sh`
@@ -299,7 +299,7 @@ and `LLVM_COV` name the tools of your Clang (`/usr/lib/llvm-20/bin/llvm-profdata
 - CMake : `cmake --build build --target format` ou `--target format-check`
 - CI : le job GitHub Actions `clang-format` échoue si un fichier n’est pas formaté.
 
-### DEBUG
+## Debug
 
 You can pass arguments to CMake and invoke ASan.
 
@@ -313,7 +313,9 @@ or
 
 > ⚠️ **Warning**: You cannot use `-DUSE_THREAD_SANITIZER=ON` and `-DUSE_ADDRESS_SANITIZER=ON` at the same time.
 
-### ARGUMENT
+<a id="argument"></a>
+
+## Command-line options
 
 The option list is generated from the binary and is the single source of truth:
 
@@ -321,7 +323,7 @@ The option list is generated from the binary and is the single source of truth:
 ./ctrace --help
 ```
 
-### VERSION
+## Version
 
 ```bash
 ./ctrace --version
@@ -339,7 +341,7 @@ You can also override the embedded version manually:
 cmake .. -DCORETRACE_VERSION_OVERRIDE=v0.74.0
 ```
 
-### EXIT CODES
+## Exit codes
 
 `ctrace` is meant to gate a CI pipeline, so its exit code is a verdict on the run:
 
@@ -371,7 +373,7 @@ for one already running; interrupt again to quit at once.
 ./ctrace --fail-on warning --input src/main.c --invoke cppcheck,ctrace_stack_analyzer
 ```
 
-### SARIF OUTPUT
+## SARIF output
 
 `--sarif-format` reports the whole run as **one** SARIF 2.1.0 log, whatever tools ran: one
 `run` per tool, rules collected per tool, a `coretrace/v1` partial fingerprint per result for
@@ -410,7 +412,7 @@ most severe report is kept in its tool's run, and its `alsoReportedBy` property 
 tools and rules. Reports without a CWE cannot be matched and are all kept; the console output
 and the counters still show every tool's report.
 
-### CONFIGURATION
+## Configuration
 
 - Canonical default config: `config/tool-config.json`
 - Full schema and semantics: `docs/configuration.md`
@@ -420,7 +422,7 @@ and the counters still show every tool's report.
 ./ctrace --input ../tests/EmptyForStatement.cc --entry-points=main --verbose --static --dyn
 ```
 
-### SERVER MODE
+## Server mode
 
 Start the HTTP server:
 
@@ -470,7 +472,7 @@ Response notes:
   request or in a tool's output, are replaced by U+FFFD in the answer.
 - `result.diagnostics` lists every finding in one model (`tool`, `rule_id`, `file`, `line`, `column`, `severity`, `message`, `cwe`), whatever tool produced it; `result.diagnostics_summary_total` counts them by severity.
 - `result.sarif` is the merged SARIF log when `sarif_format` is true (also written to `report_file`).
-- `result.gate` carries the verdict the CLI would exit with: `fail_on`, `exit_code` (see EXIT CODES), `failed_tools` and `unread_tools` (the tools that ran but whose findings CoreTrace could not read).
+- `result.gate` carries the verdict the CLI would exit with: `fail_on`, `exit_code` (see [Exit codes](#exit-codes)), `failed_tools` and `unread_tools` (the tools that ran but whose findings CoreTrace could not read).
 - `result.uninterpreted_tools` names the tools whose output CoreTrace could not interpret: their findings are shown in `result.outputs` but are not counted.
 - `result.outputs` groups tool output by tool name.
 - Each output entry has `stream` and `message`. If a tool emits JSON, `message` is returned as a JSON object.
@@ -497,7 +499,7 @@ Each `run_analysis` request gets the same shipped defaults as the CLI: the stack
 models and the bundled tools found next to the server's `ctrace` binary fill whatever the
 request and its `config` file leave empty.
 
-### Mangle/Demangle API
+## Mangle/Demangle API
 
 ```c++
 bool hasMangled = ctrace_tools::mangle::isMangled(entry_points);
