@@ -83,10 +83,47 @@ at line 5, column 19
      ↳ (this is a write access)
 ```
 
-The exit code is 2: a finding at or above `--fail-on`. Add `--sarif-format --report-file
-ctrace.sarif` for a report that GitHub Code Scanning reads. On macOS (Apple silicon, macOS 14 or
+The exit code is 2: a finding at or above `--fail-on`. On macOS (Apple silicon, macOS 14 or
 newer), take the disk image of the release instead ([Releases](#releases)). To change the code,
 [build from source](#build).
+
+Export the findings as SARIF for your CI workflow, a report that GitHub Code Scanning reads:
+
+```bash
+./coretrace-v0.85.0-linux-amd64/bin/ctrace --input demo.c --invoke ctrace_stack_analyzer \
+  --sarif-format --report-file ctrace.sarif
+```
+
+### Use a configuration file
+
+Save the equivalent settings as `coretrace.json` at your project root, adjusting `files.input`
+to match your source files:
+
+```json
+{
+  "schema_version": 1,
+  "analysis": {
+    "invoke": ["ctrace_stack_analyzer"]
+  },
+  "files": {
+    "input": ["src/main.c"]
+  },
+  "output": {
+    "sarif_format": true,
+    "report_file": "ctrace.sarif"
+  }
+}
+```
+
+Pass the file to the orchestrator from your project root:
+
+```bash
+ctrace --config coretrace.json
+```
+
+Relative input paths are resolved from the configuration file's directory. Omitted settings
+keep their defaults, and command-line options override the file's values.
+See the [configuration reference](docs/configuration.md) for all available settings.
 
 ## Contribute
 
