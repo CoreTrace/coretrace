@@ -242,6 +242,31 @@ so it follows data across modules, but it only reports findings located in the f
 `requirements.txt`. The project root is the nearest directory above the file that holds
 `pyproject.toml`, `setup.py`, `setup.cfg` or `.git`, else the file's own directory.
 
+[coretrace-concurrency-analyzer](https://github.com/CoreTrace/coretrace-concurrency-analyzer) is
+linked into `ctrace` like the stack analyzer, and compiles in process too
+(`--invoke coretrace-concurrency-analyzer`, and part of `--static`). It reports data races on
+shared globals, lock-order deadlocks, missing joins, condition waits without a predicate, thread
+arguments escaping their frame, unsafe signal handlers and weak publication ordering, each with
+its CWE and the other location involved (the conflicting access of a race) as a note and a SARIF
+related location. With `--compile-commands`, the inputs are analyzed as one program, each built
+as the database says, so a thread started in one file is related to its body in another.
+`tools.coretrace-concurrency-analyzer.rules` selects its rules.
+
+`--dyn` runs [coretrace-runtime-analyzer](https://github.com/CoreTrace/coretrace-runtime-analyzer)
+on each C/C++ input, which must be a whole program: it is built with CoreTrace instrumentation
+and run, and the memory errors that happen (heap and stack overflows, uses after free, double
+frees, leaks) join the other tools' findings, merged with a static finding at the same line and
+CWE. The Linux release archives ship the tool in `libexec/coretrace/coretrace-runtime-analyzer/`
+(`-DENABLE_RUNTIME_ANALYZER=ON` downloads its pinned release and checks it against the SHA-256
+recorded in `cmake/runtimeAnalyzer.cmake`). Its libraries and headers identical to those of
+`lib/` are stored once, as hard links, which keeps the archive about 75 MiB smaller. Linking an
+instrumented program needs a C++ build
+environment (`g++` on Debian and Ubuntu, `gcc-c++` on RHEL). The program runs with `ctrace`'s
+privileges, in a separate process but not in a sandbox, so the HTTP server refuses dynamic
+analysis unless it is started with `--serve-allow-dynamic`.
+
+## Releases
+
 The Linux release archives (amd64, arm64) run on any distribution with glibc 2.34 or newer:
 RHEL 9 and its rebuilds (Rocky, Alma), Amazon Linux 2023, Ubuntu 22.04+, Debian 12+, Fedora
 35+. ctrace is built on Ubuntu 22.04 and carries its own libstdc++; the Python analyzer is
@@ -267,30 +292,7 @@ Only the C library's headers come from the system (`libc6-dev` on Debian and Ubu
 `glibc-devel` on RHEL, the SDK of the Command Line Tools on macOS: `xcode-select --install`), as
 for any C build. `CT_CLANG` still selects another clang when set.
 
-[coretrace-concurrency-analyzer](https://github.com/CoreTrace/coretrace-concurrency-analyzer) is
-linked into `ctrace` like the stack analyzer, and compiles in process too
-(`--invoke coretrace-concurrency-analyzer`, and part of `--static`). It reports data races on
-shared globals, lock-order deadlocks, missing joins, condition waits without a predicate, thread
-arguments escaping their frame, unsafe signal handlers and weak publication ordering, each with
-its CWE and the other location involved (the conflicting access of a race) as a note and a SARIF
-related location. With `--compile-commands`, the inputs are analyzed as one program, each built
-as the database says, so a thread started in one file is related to its body in another.
-`tools.coretrace-concurrency-analyzer.rules` selects its rules.
-
-`--dyn` runs [coretrace-runtime-analyzer](https://github.com/CoreTrace/coretrace-runtime-analyzer)
-on each C/C++ input, which must be a whole program: it is built with CoreTrace instrumentation
-and run, and the memory errors that happen (heap and stack overflows, uses after free, double
-frees, leaks) join the other tools' findings, merged with a static finding at the same line and
-CWE. The Linux release archives ship the tool in `libexec/coretrace/coretrace-runtime-analyzer/`
-(`-DENABLE_RUNTIME_ANALYZER=ON` downloads its pinned release and checks it against the SHA-256
-recorded in `cmake/runtimeAnalyzer.cmake`). Its libraries and headers identical to those of
-`lib/` are stored once, as hard links, which keeps the archive about 75 MiB smaller. Linking an
-instrumented program needs a C++ build
-environment (`g++` on Debian and Ubuntu, `gcc-c++` on RHEL). The program runs with `ctrace`'s
-privileges, in a separate process but not in a sandbox, so the HTTP server refuses dynamic
-analysis unless it is started with `--serve-allow-dynamic`.
-
-## Releases
+### Verify a release
 
 Each release attaches the Linux archives and the macOS disk image with their `.sha256`, and a
 build provenance attestation for each: a signed statement that this repository's release
