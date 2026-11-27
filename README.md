@@ -229,18 +229,48 @@ cmake --build build --parallel 4
 ctest --test-dir build --output-on-failure
 ```
 
-With the Python analyzer enabled, for example:
+## Analyzers
+
+Select one or more analyzers with `--invoke`, use `--static` for the static tool set, or `--dyn`
+for runtime analysis. Each tool receives the inputs of its language.
+
+| Analyzer | Analysis | Integration |
+| :--- | :--- | :--- |
+| [CoreTrace Stack Analyzer](#coretrace-stack-analyzer) | Static C/C++ | Built into `ctrace` |
+| [CoreTrace Concurrency Analyzer](#coretrace-concurrency-analyzer) | Static C/C++ | Built into `ctrace` |
+| [CoreTrace Runtime Analyzer](#coretrace-runtime-analyzer) | Dynamic C/C++ | Optional executable |
+| [CoreTrace Python Analyzer](#coretrace-python-analyzer) | Static Python | Optional executable |
+| [Cppcheck](#cppcheck) | Static C/C++ | External executable |
+| [Flawfinder](#flawfinder) | Static C/C++ | External executable |
+| [TscanCode](#tscancode) | Static C/C++ | External executable |
+| [IKOS](#ikos) | Static C/C++ | External executable |
+
+External executables are resolved from `tools.<name>.path`, then the copy bundled with
+`ctrace`, then `PATH`. `--static` also selects the external static tools, so they must be
+installed. For C/C++ inputs, `--static` includes IKOS. Since CoreTrace does not interpret its
+findings, these runs end incomplete (exit code 3). Use `--invoke` to select the tools available
+on your machine and gate on a verdict. See [tool configuration](docs/configuration.md#tools) for
+executable paths, additional arguments and timeouts.
+
+### CoreTrace Stack Analyzer
+
+[coretrace-stack-analyzer](https://github.com/CoreTrace/coretrace-stack-analyzer) analyzes C/C++
+through LLVM IR to report stack usage, recursion risks, buffer errors, escaping stack addresses
+and resource-lifetime issues. It is linked into `ctrace` and compiles inputs in process;
+no separate analyzer executable is needed.
 
 ```bash
-./build/ctrace --input app.py --invoke coretrace-python-analyzer
+ctrace --input src/main.c --invoke ctrace_stack_analyzer
 ```
 
-Each input goes to the tools of its language: `.py` files to `coretrace-python-analyzer`, C
-and C++ files to the others. The Python analyzer checks the whole project a file belongs to,
-so it follows data across modules, but it only reports findings located in the files given to
-`--input`, plus those about the project itself, such as a vulnerable version pinned in
-`requirements.txt`. The project root is the nearest directory above the file that holds
-`pyproject.toml`, `setup.py`, `setup.cfg` or `.git`, else the file's own directory.
+The orchestrator's tool name is `ctrace_stack_analyzer`. Configure its analysis profile,
+models, stack limit and SMT settings in the
+[`stack_analyzer` section](docs/configuration.md#stack_analyzer). Use `--compile-commands`
+to supply your project's compilation database.
+
+<a id="concurrency"></a>
+
+### CoreTrace Concurrency Analyzer
 
 [coretrace-concurrency-analyzer](https://github.com/CoreTrace/coretrace-concurrency-analyzer) is
 linked into `ctrace` like the stack analyzer, and compiles in process too
@@ -251,6 +281,17 @@ its CWE and the other location involved (the conflicting access of a race) as a 
 related location. With `--compile-commands`, the inputs are analyzed as one program, each built
 as the database says, so a thread started in one file is related to its body in another.
 `tools.coretrace-concurrency-analyzer.rules` selects its rules.
+
+```bash
+ctrace --input src/main.c --invoke coretrace-concurrency-analyzer
+```
+
+Configure rule selection and project analysis limits under
+[`tools.coretrace-concurrency-analyzer`](docs/configuration.md#tools).
+
+<a id="runtime"></a>
+
+### CoreTrace Runtime Analyzer
 
 `--dyn` runs [coretrace-runtime-analyzer](https://github.com/CoreTrace/coretrace-runtime-analyzer)
 on each C/C++ input, which must be a whole program: it is built with CoreTrace instrumentation
@@ -264,6 +305,113 @@ instrumented program needs a C++ build
 environment (`g++` on Debian and Ubuntu, `gcc-c++` on RHEL). The program runs with `ctrace`'s
 privileges, in a separate process but not in a sandbox, so the HTTP server refuses dynamic
 analysis unless it is started with `--serve-allow-dynamic`.
+
+```bash
+ctrace --input src/main.c --invoke coretrace-runtime-analyzer
+```
+
+Use [`tools.coretrace-runtime-analyzer`](docs/configuration.md#tools) to configure its executable,
+execution timeout and additional compiler arguments. `--dyn` selects the same analyzer.
+
+<a id="python"></a>
+
+### CoreTrace Python Analyzer
+
+[coretrace-python-analyzer](https://github.com/CoreTrace/coretrace-python-analyzer) checks Python
+projects for injection vulnerabilities, dangerous API usage, exposed secrets and vulnerable
+dependencies. It follows data across functions and modules without executing the project.
+
+Enable its standalone build as described in [Build](#build), or install the package from PyPI
+and make its command available through `PATH` or `tools.coretrace-python-analyzer.path`.
+The standalone bundle includes Python; installing from PyPI requires Python 3.11 or newer.
+
+[![Python analyzer on PyPI](https://img.shields.io/pypi/v/coretrace-python-analyzer?label=Python%20analyzer&logo=pypi&logoColor=white)](https://pypi.org/project/coretrace-python-analyzer/)
+[![Python versions](https://img.shields.io/pypi/pyversions/coretrace-python-analyzer?logo=python&logoColor=white)](https://pypi.org/project/coretrace-python-analyzer/)
+
+With the Python analyzer enabled, for example:
+
+```bash
+./build/ctrace --input app.py --invoke coretrace-python-analyzer
+```
+
+Each input goes to the tools of its language: `.py` files to `coretrace-python-analyzer`, C
+and C++ files to the others. The Python analyzer checks the whole project a file belongs to,
+so it follows data across modules, but it only reports findings located in the files given to
+`--input`, plus those about the project itself, such as a vulnerable version pinned in
+`requirements.txt`. The project root is the nearest directory above the file that holds
+`pyproject.toml`, `setup.py`, `setup.cfg` or `.git`, else the file's own directory.
+
+Configure its executable, additional arguments and timeout under
+[`tools.coretrace-python-analyzer`](docs/configuration.md#tools).
+
+### Cppcheck
+
+[Cppcheck](https://github.com/cppcheck-opensource/cppcheck) provides general-purpose static
+analysis for C/C++, including memory errors, null-pointer issues and coding mistakes.
+CoreTrace enables its warning, style, performance and portability checks, forwards project
+include directories and defines, and collects findings from all C/C++ inputs in one run.
+
+Install `cppcheck` separately and make it available through `PATH` or `tools.cppcheck.path`.
+
+```bash
+ctrace --input src/main.c --invoke cppcheck
+```
+
+Use [`tools.cppcheck`](docs/configuration.md#tools) for extra arguments, suppressions and the
+tool's worker count (`jobs`). Shared project settings belong in
+[`build.include_dirs` and `build.defines`](docs/configuration.md#build).
+
+### Flawfinder
+
+[Flawfinder](https://github.com/david-a-wheeler/flawfinder) scans C/C++ source for potentially
+unsafe function calls and security-sensitive API usage. CoreTrace reads its SARIF output
+and includes the findings in the unified diagnostics.
+
+Install Flawfinder **2.0.16 or newer**, the first version with SARIF output, and expose its
+executable through `PATH` or `tools.flawfinder.path`.
+
+```bash
+ctrace --input src/main.c --invoke flawfinder
+```
+
+Configure extra arguments and the timeout under
+[`tools.flawfinder`](docs/configuration.md#tools), preserving the SARIF output expected by
+the integration.
+
+### TscanCode
+
+[TscanCode](https://github.com/CoreTrace/coretrace-TscanCode) checks C/C++ code for defects such
+as null-pointer dereferences. CoreTrace runs it with `--enable=all` over the input file list
+and converts its text diagnostics into the common reporting format.
+
+Build or install the executable from the CoreTrace fork, then make `tscancode` available
+through `PATH` or `tools.tscancode.path`.
+
+```bash
+ctrace --input src/main.c --invoke tscancode
+```
+
+Configure its executable, additional arguments and timeout under
+[`tools.tscancode`](docs/configuration.md#tools).
+
+### IKOS
+
+[IKOS](https://github.com/NASA-SW-VnV/ikos) is a static C/C++ analyzer based on abstract
+interpretation. CoreTrace invokes it once per source file and forwards the configured entry
+points. Install IKOS and its required toolchain using the upstream instructions, then make
+`ikos` available through `PATH` or `tools.ikos.path`.
+
+```bash
+ctrace --input src/main.c --invoke ikos
+```
+
+Set entry points with `--entry-points` or `files.entry_points`. Executable paths, additional
+arguments and timeouts are configured under [`tools.ikos`](docs/configuration.md#tools).
+
+**Current integration limit:** IKOS output is not yet converted into CoreTrace diagnostics.
+It is displayed as raw output in console mode; its findings are excluded from the merged SARIF
+report, diagnostic counts and the `--fail-on` findings threshold. Whenever IKOS runs, the
+analysis ends incomplete (exit code 3), because CoreTrace does not interpret its findings.
 
 ## Releases
 
@@ -399,8 +547,8 @@ fails on findings but still returns `3` on an incomplete analysis. Code `3` take
 `cppcheck` and `tscancode` when a line of their output cites a source location (`file:line`, in
 any format and any file, a header included) but does not parse. Such a run exits `3` and names
 the tool, since its counts would be a guess; the findings read still count, and the tool's raw
-output is shown. `--static` includes `ikos`, so its runs always end incomplete: to gate on a
-verdict, pick the tools with `--invoke`.
+output is shown. For C/C++ inputs, `--static` includes `ikos`, so these runs end incomplete: to
+gate on a verdict, pick the tools with `--invoke`.
 
 Interrupting a run (Ctrl+C, SIGINT or SIGTERM) stops the external tools it runs, with what they
 started, and removes their run directories. The run gives no report, and `ctrace` ends by the
