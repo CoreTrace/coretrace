@@ -531,13 +531,13 @@ or
 The option list is generated from the binary and is the single source of truth:
 
 ```bash
-./ctrace --help
+ctrace --help
 ```
 
 ## Version
 
 ```bash
-./ctrace --version
+./build/ctrace --version
 ```
 
 Version resolution is centralized at configure time:
@@ -549,7 +549,7 @@ Version resolution is centralized at configure time:
 You can also override the embedded version manually:
 
 ```bash
-cmake .. -DCORETRACE_VERSION_OVERRIDE=v0.74.0
+cmake -S . -B build -DCORETRACE_VERSION_OVERRIDE=v0.74.0
 ```
 
 ## Exit codes
@@ -581,7 +581,7 @@ stack and concurrency analyzers are linked into `ctrace` and cannot be stopped, 
 for one already running; interrupt again to quit at once.
 
 ```bash
-./ctrace --fail-on warning --input src/main.c --invoke cppcheck,ctrace_stack_analyzer
+ctrace --fail-on warning --input src/main.c --invoke cppcheck,ctrace_stack_analyzer
 ```
 
 ## SARIF output
@@ -592,7 +592,7 @@ stable alerts across runs, and the CWE as a result property. The document is pri
 stdout and written to `--report-file`, ready for `github/codeql-action/upload-sarif`.
 
 ```bash
-./ctrace --sarif-format --invoke cppcheck,flawfinder,ctrace_stack_analyzer \
+ctrace --sarif-format --invoke cppcheck,flawfinder,ctrace_stack_analyzer \
     --input src/main.c --report-file ctrace.sarif
 ```
 
@@ -625,20 +625,23 @@ and the counters still show every tool's report.
 
 ## Configuration
 
-- Canonical default config: `config/tool-config.json`
-- Full schema and semantics: `docs/configuration.md`
+- Canonical default config: [`config/tool-config.json`](config/tool-config.json)
+- Full schema and semantics: [Configuration reference](docs/configuration.md)
 - Precedence: built-in defaults < config file < CLI
 
+For example, from the repository root with a local build:
+
 ```bash
-./ctrace --input ../tests/EmptyForStatement.cc --entry-points=main --verbose --static --dyn
+./build/ctrace --input tests/EmptyForStatement.cc --entry-points=main --verbose \
+    --invoke cppcheck,ctrace_stack_analyzer
 ```
 
 ## Server mode
 
-Start the HTTP server:
+Start the HTTP server from the repository root, where the request below finds its input:
 
 ```bash
-./ctrace --ipc serve --serve-host 127.0.0.1 --serve-port 8080 --shutdown-token mytoken
+./build/ctrace --ipc serve --serve-host 127.0.0.1 --serve-port 8080 --shutdown-token mytoken
 ```
 
 If the address and port are already in use, the server exits with code 1. A host name is
@@ -660,11 +663,11 @@ curl -X POST http://127.0.0.1:8080/api \
     "params": {
       "input": ["./tests/buffer_overflow.cc"],
       "entry_points": ["main"],
-      "static_analysis": true,
+      "static_analysis": false,
       "dynamic_analysis": false,
       "invoke": ["flawfinder"],
       "sarif_format": true,
-      "report_file": "ctrace-report.txt",
+      "report_file": "ctrace.sarif",
       "output_file": "ctrace.out",
       "ipc": "serve",
       "ipc_path": "/tmp/coretrace_ipc",
