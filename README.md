@@ -153,6 +153,11 @@ LLVM and Clang installations: `LLVM_DIR` and `Clang_DIR` select their CMake pack
 `ctrace`. These paths are build-time settings; an installed or released `ctrace` does not need
 LLVM or Clang on the machine where it runs.
 
+### Configure
+
+<details>
+<summary><strong>Ubuntu 24.04 · LLVM/Clang 20</strong></summary>
+
 On Ubuntu 24.04, install the build tools and the same LLVM/Clang 20 packages as CI, then
 configure from the repository root:
 
@@ -166,6 +171,11 @@ cmake -S . -B build -G Ninja \
   -DCLANG_EXECUTABLE=/usr/bin/clang-20 \
   -DENABLE_PYTHON_ANALYZER=OFF
 ```
+
+</details>
+
+<details>
+<summary><strong>Ubuntu 22.04 · GCC 13 · LLVM/Clang 20</strong></summary>
 
 On Ubuntu 22.04, the system's GCC 11 lacks `<format>` and its CMake is 3.22: take GCC 13 from the
 toolchain PPA, as the release build does, and a CMake release from Kitware. The PPA also updates
@@ -186,6 +196,11 @@ CC=gcc-13 CXX=g++-13 cmake -S . -B build -G Ninja \
   -DENABLE_PYTHON_ANALYZER=OFF
 ```
 
+</details>
+
+<details>
+<summary><strong>macOS · Homebrew LLVM/Clang 20</strong></summary>
+
 On macOS, use Homebrew's versioned LLVM formula:
 
 ```bash
@@ -196,6 +211,11 @@ cmake -S . -B build -G Ninja \
   -DCLANG_EXECUTABLE="$(brew --prefix llvm@20)/bin/clang" \
   -DENABLE_PYTHON_ANALYZER=OFF
 ```
+
+</details>
+
+<details>
+<summary><strong>Optional Python analyzer · Python 3.11+</strong></summary>
 
 Python is optional: the configuration above builds `ctrace` without the Python analyzer, so
 it needs no Python virtual environment or Nuitka. `ENABLE_PYTHON_ANALYZER` defaults to `OFF`;
@@ -220,6 +240,10 @@ or `-DCORETRACE_PYTHON_ANALYZER_SOURCE_DIR=<checkout>` to build a local checkout
 needs Python and a C compiler, but the resulting standalone analyzer includes its Python runtime.
 It is staged in `build/libexec/coretrace/` and installed to
 `<prefix>/libexec/coretrace/`; users of the built or installed `ctrace` need no Python installation.
+
+</details>
+
+### Build and verify
 
 Build and verify the selected configuration:
 
