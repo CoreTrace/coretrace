@@ -583,6 +583,8 @@ ctrace --fail-on warning --input src/main.c --invoke cppcheck,ctrace_stack_analy
 
 ## Server mode
 
+### Start the server
+
 Start the HTTP server from the repository root, where the request below finds its input:
 
 ```bash
@@ -594,6 +596,9 @@ resolved once and only its first address is bound (`::1` for `localhost` on macO
 log gives: connect to that address, or use the same name. On macOS, a server on `0.0.0.0` and
 another on `127.0.0.1` can still share a port; details in
 [Input validation](docs/quality/input-validation.md#6-http-server).
+
+<details>
+<summary><strong>Request example and response fields</strong></summary>
 
 Send a request:
 
@@ -623,6 +628,7 @@ curl -X POST http://127.0.0.1:8080/api \
 ```
 
 Response notes:
+
 - `status` is `ok` or `error`. An error carries `error.code` and `error.message`, and the HTTP
   status tells its kind: 400 for an invalid request (malformed JSON, a `proto` other than
   `coretrace-1.0`, an unknown method or parameter, a wrong value), 403 for a refused one
@@ -635,6 +641,10 @@ Response notes:
 - `result.uninterpreted_tools` names the tools whose output CoreTrace could not interpret: their findings are shown in `result.outputs` but are not counted.
 - `result.outputs` groups tool output by tool name.
 - Each output entry has `stream` and `message`. If a tool emits JSON, `message` is returned as a JSON object.
+
+</details>
+
+### Shutdown
 
 Shutdown the server (HTTP request):
 
