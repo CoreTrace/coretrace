@@ -487,43 +487,6 @@ xattr -d com.apple.quarantine coretrace-<version>-macos-arm64.dmg
 Every dependency the build fetches is pinned to a version tag or a commit, and every download
 to its SHA-256 (`scripts/release/check-pinned-dependencies.sh`, run by `ctest`).
 
-## Tests
-
-```bash
-ctest --test-dir build                  # every test
-ctest --test-dir build -L unit          # one component, in process
-ctest --test-dir build -L integration   # ctrace, a server, a socket peer or a real tool
-```
-
-Coverage of CoreTrace's own code (`src/`, `include/`, `main.cpp`) needs a Clang build with
-`-DCORETRACE_COVERAGE=ON`. `scripts/ci/coverage.sh <build> <output>` then runs the tests and
-writes a report for the unit tests, the integration tests and both, with an HTML report in
-`<output>/html`. CI publishes the same report as the `coverage-report` artifact. On Linux, the
-build links Clang's profile runtime (`libclang-rt-20-dev` from apt.llvm.org), and `LLVM_PROFDATA`
-and `LLVM_COV` name the tools of your Clang (`/usr/lib/llvm-20/bin/llvm-profdata`, `llvm-cov`).
-
-## Code style (clang-format)
-
-- Version cible : `clang-format` 17 (utilisée dans la CI).
-- Formater localement : `./scripts/format.sh`
-- Vérifier sans modifier : `./scripts/format-check.sh`
-- CMake : `cmake --build build --target format` ou `--target format-check`
-- CI : le job GitHub Actions `clang-format` échoue si un fichier n’est pas formaté.
-
-## Debug
-
-You can pass arguments to CMake and invoke ASan.
-
-```bash
--DUSE_THREAD_SANITIZER=ON
-```
-or
-```bash
--DUSE_ADDRESS_SANITIZER=ON
-```
-
-> ⚠️ **Warning**: You cannot use `-DUSE_THREAD_SANITIZER=ON` and `-DUSE_ADDRESS_SANITIZER=ON` at the same time.
-
 <a id="argument"></a>
 
 ## Command-line options
@@ -534,54 +497,17 @@ The option list is generated from the binary and is the single source of truth:
 ctrace --help
 ```
 
-## Version
+## Configuration
+
+- Canonical default config: [`config/tool-config.json`](config/tool-config.json)
+- Full schema and semantics: [Configuration reference](docs/configuration.md)
+- Precedence: built-in defaults < config file < CLI
+
+For example, from the repository root with a local build:
 
 ```bash
-./build/ctrace --version
-```
-
-Version resolution is centralized at configure time:
-
-- release builds pass an explicit version string from CI, so published binaries print the exact GitHub release tag
-- local Git builds resolve the version from `git describe --tags --dirty --always --match 'v*'`
-- if Git metadata is unavailable, the build falls back to `dev`
-
-You can also override the embedded version manually:
-
-```bash
-cmake -S . -B build -DCORETRACE_VERSION_OVERRIDE=v0.74.0
-```
-
-## Exit codes
-
-`ctrace` is meant to gate a CI pipeline, so its exit code is a verdict on the run:
-
-| Code | Meaning |
-|---|---|
-| `0` | Analysis complete, no finding at or above `--fail-on` |
-| `1` | Usage or configuration error, including a run with no analysis selected (`--static`, `--dyn` or `--invoke`) |
-| `2` | Findings at or above `--fail-on` (default: `error`) |
-| `3` | Analysis incomplete: a tool could not be started, crashed or exited abnormally, or `ctrace` could not read its findings |
-
-`--fail-on error|warning|none` (config: `analysis.fail_on`) sets the threshold. `none` never
-fails on findings but still returns `3` on an incomplete analysis. Code `3` takes precedence over
-`2`.
-
-`ctrace` cannot read the findings of `ikos`, of `flawfinder` when it prints no SARIF, or of
-`cppcheck` and `tscancode` when a line of their output cites a source location (`file:line`, in
-any format and any file, a header included) but does not parse. Such a run exits `3` and names
-the tool, since its counts would be a guess; the findings read still count, and the tool's raw
-output is shown. For C/C++ inputs, `--static` includes `ikos`, so these runs end incomplete: to
-gate on a verdict, pick the tools with `--invoke`.
-
-Interrupting a run (Ctrl+C, SIGINT or SIGTERM) stops the external tools it runs, with what they
-started, and removes their run directories. The run gives no report, and `ctrace` ends by the
-signal it received: the shell shows `130` or `143`. No tool starts after the interrupt. The
-stack and concurrency analyzers are linked into `ctrace` and cannot be stopped, so `ctrace` waits
-for one already running; interrupt again to quit at once.
-
-```bash
-ctrace --fail-on warning --input src/main.c --invoke cppcheck,ctrace_stack_analyzer
+./build/ctrace --input tests/EmptyForStatement.cc --entry-points=main --verbose \
+    --invoke cppcheck,ctrace_stack_analyzer
 ```
 
 ## SARIF output
@@ -623,17 +549,36 @@ most severe report is kept in its tool's run, and its `alsoReportedBy` property 
 tools and rules. Reports without a CWE cannot be matched and are all kept; the console output
 and the counters still show every tool's report.
 
-## Configuration
+## Exit codes
 
-- Canonical default config: [`config/tool-config.json`](config/tool-config.json)
-- Full schema and semantics: [Configuration reference](docs/configuration.md)
-- Precedence: built-in defaults < config file < CLI
+`ctrace` is meant to gate a CI pipeline, so its exit code is a verdict on the run:
 
-For example, from the repository root with a local build:
+| Code | Meaning |
+|---|---|
+| `0` | Analysis complete, no finding at or above `--fail-on` |
+| `1` | Usage or configuration error, including a run with no analysis selected (`--static`, `--dyn` or `--invoke`) |
+| `2` | Findings at or above `--fail-on` (default: `error`) |
+| `3` | Analysis incomplete: a tool could not be started, crashed or exited abnormally, or `ctrace` could not read its findings |
+
+`--fail-on error|warning|none` (config: `analysis.fail_on`) sets the threshold. `none` never
+fails on findings but still returns `3` on an incomplete analysis. Code `3` takes precedence over
+`2`.
+
+`ctrace` cannot read the findings of `ikos`, of `flawfinder` when it prints no SARIF, or of
+`cppcheck` and `tscancode` when a line of their output cites a source location (`file:line`, in
+any format and any file, a header included) but does not parse. Such a run exits `3` and names
+the tool, since its counts would be a guess; the findings read still count, and the tool's raw
+output is shown. For C/C++ inputs, `--static` includes `ikos`, so these runs end incomplete: to
+gate on a verdict, pick the tools with `--invoke`.
+
+Interrupting a run (Ctrl+C, SIGINT or SIGTERM) stops the external tools it runs, with what they
+started, and removes their run directories. The run gives no report, and `ctrace` ends by the
+signal it received: the shell shows `130` or `143`. No tool starts after the interrupt. The
+stack and concurrency analyzers are linked into `ctrace` and cannot be stopped, so `ctrace` waits
+for one already running; interrupt again to quit at once.
 
 ```bash
-./build/ctrace --input tests/EmptyForStatement.cc --entry-points=main --verbose \
-    --invoke cppcheck,ctrace_stack_analyzer
+ctrace --fail-on warning --input src/main.c --invoke cppcheck,ctrace_stack_analyzer
 ```
 
 ## Server mode
@@ -712,6 +657,61 @@ which the server ends by the signal; a second one ends it at once.
 Each `run_analysis` request gets the same shipped defaults as the CLI: the stack analyzer
 models and the bundled tools found next to the server's `ctrace` binary fill whatever the
 request and its `config` file leave empty.
+
+## Tests
+
+```bash
+ctest --test-dir build                  # every test
+ctest --test-dir build -L unit          # one component, in process
+ctest --test-dir build -L integration   # ctrace, a server, a socket peer or a real tool
+```
+
+Coverage of CoreTrace's own code (`src/`, `include/`, `main.cpp`) needs a Clang build with
+`-DCORETRACE_COVERAGE=ON`. `scripts/ci/coverage.sh <build> <output>` then runs the tests and
+writes a report for the unit tests, the integration tests and both, with an HTML report in
+`<output>/html`. CI publishes the same report as the `coverage-report` artifact. On Linux, the
+build links Clang's profile runtime (`libclang-rt-20-dev` from apt.llvm.org), and `LLVM_PROFDATA`
+and `LLVM_COV` name the tools of your Clang (`/usr/lib/llvm-20/bin/llvm-profdata`, `llvm-cov`).
+
+## Code style (clang-format)
+
+- Version cible : `clang-format` 17 (utilisée dans la CI).
+- Formater localement : `./scripts/format.sh`
+- Vérifier sans modifier : `./scripts/format-check.sh`
+- CMake : `cmake --build build --target format` ou `--target format-check`
+- CI : le job GitHub Actions `clang-format` échoue si un fichier n’est pas formaté.
+
+## Debug
+
+You can pass arguments to CMake and invoke ASan.
+
+```bash
+-DUSE_THREAD_SANITIZER=ON
+```
+or
+```bash
+-DUSE_ADDRESS_SANITIZER=ON
+```
+
+> ⚠️ **Warning**: You cannot use `-DUSE_THREAD_SANITIZER=ON` and `-DUSE_ADDRESS_SANITIZER=ON` at the same time.
+
+## Version
+
+```bash
+./build/ctrace --version
+```
+
+Version resolution is centralized at configure time:
+
+- release builds pass an explicit version string from CI, so published binaries print the exact GitHub release tag
+- local Git builds resolve the version from `git describe --tags --dirty --always --match 'v*'`
+- if Git metadata is unavailable, the build falls back to `dev`
+
+You can also override the embedded version manually:
+
+```bash
+cmake -S . -B build -DCORETRACE_VERSION_OVERRIDE=v0.74.0
+```
 
 ## Mangle/Demangle API
 
