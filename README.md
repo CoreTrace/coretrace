@@ -14,6 +14,9 @@ to your terminal, SARIF reports or HTTP workflows.
 [![CI](https://github.com/CoreTrace/coretrace/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CoreTrace/coretrace/actions/workflows/build.yml)
 [![Formatting](https://github.com/CoreTrace/coretrace/actions/workflows/clang-format.yml/badge.svg?branch=main)](https://github.com/CoreTrace/coretrace/actions/workflows/clang-format.yml)
 [![License checks](https://github.com/CoreTrace/coretrace/actions/workflows/license-compliance.yml/badge.svg?branch=main)](https://github.com/CoreTrace/coretrace/actions/workflows/license-compliance.yml)
+[![Line coverage: 89.56%, measured on 2026-10-04](https://img.shields.io/badge/coverage-89.56%25-brightgreen)](#coverage)
+
+<sub>Coverage snapshot: [2026-10-04 on main](#coverage). CI badges update automatically.</sub>
 
 [![Release](https://img.shields.io/github/v/release/CoreTrace/coretrace)](https://github.com/CoreTrace/coretrace/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
@@ -677,6 +680,22 @@ ctest --test-dir build                  # every test
 ctest --test-dir build -L unit          # one component, in process
 ctest --test-dir build -L integration   # ctrace, a server, a socket peer or a real tool
 ```
+
+### Coverage
+
+The coverage badge shows the combined line coverage measured by the
+[successful CI run on 2026-10-04](https://github.com/CoreTrace/coretrace/actions/runs/37216001843)
+for commit [`42ae800`](https://github.com/CoreTrace/coretrace/commit/42ae8007c9528e95230ad8f2d44e4a38c60ad33a)
+on `main`. This is a dated snapshot; the percentage is not updated automatically.
+
+| Tests | Lines | Functions | Branches |
+| :--- | ---: | ---: | ---: |
+| Unit | 64.58% | 73.11% | 62.10% |
+| Integration | 79.36% | 91.90% | 66.54% |
+| **Combined** | **89.56%** | **96.09%** | **81.08%** |
+
+The values come from `summary.md` in that run's `coverage-report` artifact. The coverage job
+reports measurements without enforcing a minimum coverage threshold.
 
 Coverage of CoreTrace's own code (`src/`, `include/`, `main.cpp`) needs a Clang build with
 `-DCORETRACE_COVERAGE=ON`. `scripts/ci/coverage.sh <build> <output>` then runs the tests and
