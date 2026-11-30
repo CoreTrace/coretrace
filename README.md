@@ -668,7 +668,9 @@ Each `run_analysis` request gets the same shipped defaults as the CLI: the stack
 models and the bundled tools found next to the server's `ctrace` binary fill whatever the
 request and its `config` file leave empty.
 
-## Tests
+## Development
+
+### Tests
 
 ```bash
 ctest --test-dir build                  # every test
@@ -683,29 +685,31 @@ writes a report for the unit tests, the integration tests and both, with an HTML
 build links Clang's profile runtime (`libclang-rt-20-dev` from apt.llvm.org), and `LLVM_PROFDATA`
 and `LLVM_COV` name the tools of your Clang (`/usr/lib/llvm-20/bin/llvm-profdata`, `llvm-cov`).
 
-## Code style (clang-format)
+### Code style (clang-format)
 
-- Version cible : `clang-format` 17 (utilisée dans la CI).
-- Formater localement : `./scripts/format.sh`
-- Vérifier sans modifier : `./scripts/format-check.sh`
-- CMake : `cmake --build build --target format` ou `--target format-check`
-- CI : le job GitHub Actions `clang-format` échoue si un fichier n’est pas formaté.
+- **Formatter:** `clang-format` 20, matching CI.
+- **Format locally:** `./scripts/format.sh`
+- **Check formatting:** `./scripts/format-check.sh`
+- **CMake targets:** `cmake --build build --target format` or `--target format-check`
+- **CI:** the `clang-format` workflow fails if a source file is not formatted.
 
-## Debug
+### Debug
 
-You can pass arguments to CMake and invoke ASan.
+Enable a sanitizer when configuring CMake:
 
 ```bash
 -DUSE_THREAD_SANITIZER=ON
 ```
+
 or
+
 ```bash
 -DUSE_ADDRESS_SANITIZER=ON
 ```
 
-> ⚠️ **Warning**: You cannot use `-DUSE_THREAD_SANITIZER=ON` and `-DUSE_ADDRESS_SANITIZER=ON` at the same time.
+> **Warning:** You cannot use `-DUSE_THREAD_SANITIZER=ON` and `-DUSE_ADDRESS_SANITIZER=ON` at the same time.
 
-## Version
+### Version
 
 ```bash
 ./build/ctrace --version
@@ -723,7 +727,10 @@ You can also override the embedded version manually:
 cmake -S . -B build -DCORETRACE_VERSION_OVERRIDE=v0.74.0
 ```
 
-## Mangle/Demangle API
+### Mangle/Demangle API
+
+<details>
+<summary><strong>View the C++ API examples</strong></summary>
 
 ```c++
 bool hasMangled = ctrace_tools::mangle::isMangled(entry_points);
@@ -748,3 +755,5 @@ std::string mangled3 = ctrace_tools::mangle::mangleFunction("utils", "init", par
 std::cout << "Mangled utils::init(): " << mangled3 << "\n";
 
 ```
+
+</details>
