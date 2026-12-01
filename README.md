@@ -31,6 +31,8 @@ to your terminal, SARIF reports or HTTP workflows.
 
 ---
 
+[Quick start](#quick-start) · [Build](#build) · [Analyzers](#analyzers) · [Releases](#releases) · [Configuration](#configuration) · [SARIF](#sarif-output) · [Exit codes](#exit-codes) · [HTTP API](#server-mode) · [Development](#development)
+
 ## Overview
 
 `ctrace` finds bugs in C and C++ code before it runs: stack buffer overflows, data races,
@@ -127,23 +129,6 @@ ctrace --config coretrace.json
 Relative input paths are resolved from the configuration file's directory. Omitted settings
 keep their defaults, and command-line options override the file's values.
 See the [configuration reference](docs/configuration.md) for all available settings.
-
-## Contribute
-
-Start with an issue labelled
-[`good first issue`](https://github.com/CoreTrace/coretrace/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22),
-and read [CONTRIBUTING.md](CONTRIBUTING.md): a maintainer answers within three business days.
-
-## Repository documents
-
-- [CONTRIBUTING.md](CONTRIBUTING.md)
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- [AUTHORS.md](AUTHORS.md)
-- [CHANGELOG.md](CHANGELOG.md)
-- [LICENSE](LICENSE)
-- [SECURITY.md](SECURITY.md)
-- [GOVERNANCE.md](GOVERNANCE.md)
-- [ROADMAP.md](ROADMAP.md)
 
 ## Build
 
@@ -776,3 +761,22 @@ std::cout << "Mangled utils::init(): " << mangled3 << "\n";
 ```
 
 </details>
+
+## Contributing
+
+Bug reports, fixes, tests and documentation improvements are welcome.
+Start with an issue labelled [`good first issue`](https://github.com/CoreTrace/coretrace/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22) or browse the [open issues](https://github.com/CoreTrace/coretrace/issues), and read the [contribution guide](CONTRIBUTING.md): a maintainer answers within three business days.
+For security concerns, follow the [private reporting process](SECURITY.md).
+
+### Repository documents
+
+| Document | Purpose |
+| :--- | :--- |
+| [Contributing](CONTRIBUTING.md) | Development setup and contribution guidelines. |
+| [Code of conduct](CODE_OF_CONDUCT.md) | Community expectations. |
+| [Authors](AUTHORS.md) | Project contributors. |
+| [Changelog](CHANGELOG.md) | Release history. |
+| [Security](SECURITY.md) | Vulnerability reporting. |
+| [Governance](GOVERNANCE.md) | Roles and decision-making. |
+| [Roadmap](ROADMAP.md) | Planned work, by priority. |
+| [License](LICENSE) | Apache License 2.0. |
