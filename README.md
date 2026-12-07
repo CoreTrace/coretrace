@@ -700,6 +700,9 @@ and `LLVM_COV` name the tools of your Clang (`/usr/lib/llvm-20/bin/llvm-profdata
 
 ### Debug
 
+Without a build type, CMake builds `Release`. For a build without optimization, with debug
+information and the analyzers' assertions, configure with `-DCMAKE_BUILD_TYPE=Debug`.
+
 Enable a sanitizer when configuring CMake:
 
 ```bash
