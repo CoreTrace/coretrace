@@ -166,12 +166,14 @@ jobs:
           . ./scripts/ci/retry.sh
           retry 5 10 sudo apt-get install -y --no-install-recommends libclang-rt-20-dev
 
-      # Source-based coverage needs Clang; only CoreTrace's own targets are instrumented.
+      # Source-based coverage needs Clang; only CoreTrace's own targets are instrumented. Debug
+      # keeps the assertions of the analyzers that ctrace links: the main job tests Release, where
+      # NDEBUG removes them, so this is the only job that runs the suite with them.
       - name: Configure CMake
         run: |
           set -euo pipefail
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_C_COMPILER=clang-20 \
             -DCMAKE_CXX_COMPILER=clang++-20 \
             -DCORETRACE_COVERAGE=ON \
