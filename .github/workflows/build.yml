@@ -75,8 +75,8 @@ jobs:
           set -euo pipefail
           "${{ steps.python.outputs.python-path }}" -m pip install nuitka==4.2.2
 
-      # Release, the default of the README's commands and the build type of the release
-      # archives: the suite runs on the binary that users get.
+      # Release: the default of the README's commands, and the build type of the release archives,
+      # which release-binaries.yml builds and checks.
       - name: Configure CMake
         run: |
           set -euo pipefail
