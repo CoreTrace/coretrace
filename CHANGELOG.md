@@ -33,6 +33,12 @@ Notable changes are grouped by release. See [all releases](https://github.com/Co
   runner that makes it, now macOS 15.
 - **Licensing:** `NOTICE` dates the copyright from 2025, when the code began, credits the
   CoreTrace contributors alongside Hugo Payet and links the repository.
+- **Build:** a build directory configured without `CMAKE_BUILD_TYPE` builds `Release`, optimized
+  like the release archives, instead of compiling without optimization, which made the stack
+  analyzer 3 to 9 times slower on CoreTrace's own code. This applies to the generators that take
+  the build type at configuration, such as Ninja and Makefiles. An existing build directory
+  without a build type switches to `Release` at its next configuration, and rebuilds once.
+  `-DCMAKE_BUILD_TYPE=Debug` builds without optimization.
 
 ## v0.85.0
 
