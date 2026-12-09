@@ -2,6 +2,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(ArgumentManagerProject VERSION 1.0 LANGUAGES CXX)
+include(${CMAKE_SOURCE_DIR}/cmake/DefaultBuildType.cmake)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -792,6 +793,10 @@ add_test(NAME ctrace_concurrency_findings_join_the_merged_log
 add_test(NAME ctrace_fetched_dependencies_are_pinned
     COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/release/check-pinned-dependencies.sh ${CMAKE_SOURCE_DIR})
 
+# A build directory configured without a build type is optimized, as the release archives are.
+add_test(NAME ctrace_build_type_defaults_to_release
+    COMMAND sh ${CMAKE_SOURCE_DIR}/tests/default-build-type-test.sh ${CMAKE_COMMAND})
+
 # The CI's network steps retry with a growing delay (apt.llvm.org drops connections).
 add_test(NAME ctrace_ci_retry_helper COMMAND sh ${CMAKE_SOURCE_DIR}/tests/retry_test.sh)
 
@@ -973,6 +978,7 @@ set(coretrace_unit_tests
     ctrace_process_tests
     ctrace_mangle_tests
     ctrace_fetched_dependencies_are_pinned
+    ctrace_build_type_defaults_to_release
     ctrace_ipc_socket_tests
     ctrace_concurrency_analyzer_bridge_tests
     ctrace_ci_retry_helper
