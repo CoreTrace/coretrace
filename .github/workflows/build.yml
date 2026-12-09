@@ -75,10 +75,13 @@ jobs:
           set -euo pipefail
           "${{ steps.python.outputs.python-path }}" -m pip install nuitka==4.2.2
 
+      # Release: the default of the README's commands, and the build type of the release archives,
+      # which release-binaries.yml builds and checks.
       - name: Configure CMake
         run: |
           set -euo pipefail
           cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
             -DUSE_THREAD_SANITIZER=OFF \
             -DUSE_ADDRESS_SANITIZER=OFF \
             -DLLVM_DIR="${LLVM_DIR}" \
@@ -90,7 +93,7 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          cmake --build build --config Release -j4
+          cmake --build build -j4
 
       - name: Smoke test
         run: |
@@ -163,12 +166,14 @@ jobs:
           . ./scripts/ci/retry.sh
           retry 5 10 sudo apt-get install -y --no-install-recommends libclang-rt-20-dev
 
-      # Source-based coverage needs Clang; only CoreTrace's own targets are instrumented.
+      # Source-based coverage needs Clang; only CoreTrace's own targets are instrumented. Debug
+      # keeps the assertions of the analyzers that ctrace links: the main job tests Release, where
+      # NDEBUG removes them, so this is the only job that runs the suite with them.
       - name: Configure CMake
         run: |
           set -euo pipefail
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_C_COMPILER=clang-20 \
             -DCMAKE_CXX_COMPILER=clang++-20 \
             -DCORETRACE_COVERAGE=ON \
