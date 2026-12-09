@@ -90,7 +90,7 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          cmake --build build --config Release -j4
+          cmake --build build -j4
 
       - name: Smoke test
         run: |
